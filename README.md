@@ -3,6 +3,8 @@
 Sistema web para empresas de estacionamento registrarem a **entrada e a saída de carros e motos**.
 Sem login e sem cadastro de conta: abriu, usou.
 
+🔗 **Acesse online:** https://racostarayansilva-oss.github.io/PARKIN/
+
 ## Como abrir
 
 Dê dois cliques em `index.html` (Chrome ou Edge). Não precisa instalar nada.
