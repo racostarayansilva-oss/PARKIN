@@ -166,7 +166,7 @@ async function carregarModelos() {
 const currentTipo = () => document.querySelector('input[name="tipo"]:checked').value;
 
 /* ---------------- Foto do veículo · API Wikimedia Commons (automação) ---------------- */
-const FOTO_KEY = "parkin.fotos.v2";
+const FOTO_KEY = "parkin.fotos.v3"; // v3: descarta links salvos com tamanho de miniatura inválido
 const COMMONS = "https://commons.wikimedia.org/w/api.php";
 let fotosCache = carregar(FOTO_KEY, {});
 const fotosPendentes = {};
@@ -242,7 +242,8 @@ async function buscarWikipedia(q, token, falhas) {
       const d = await r.json();
       // aceita só se o artigo é mesmo do modelo (evita "Lista de automóveis da Honda", por ex.)
       if (d.type === "standard" && d.thumbnail?.source && d.title.toLowerCase().includes(token)) {
-        return d.thumbnail.source.replace(/\/\d+px-/, "/480px-");
+        // Wikimedia só aceita tamanhos padrão de miniatura (250, 330, 500, 960…); 500px tem boa qualidade
+        return d.thumbnail.source.replace(/\/\d+px-/, "/500px-");
       }
     } catch { falhas.n++; }
   }
@@ -275,7 +276,17 @@ function obterFoto(marca, modelo) {
 function imgVeiculo(v, cls = "thumb") {
   const cache = fotoEmCache(v.marca, v.modelo);
   return `<img class="${cls}${cache ? " real" : ""}" src="${cache || SILHUETA[v.tipo]}" alt="${esc(v.modelo || v.tipo)}"
-    data-tipo="${v.tipo}" data-marca="${esc(v.marca)}" data-modelo="${esc(v.modelo)}" ${cache === undefined ? "data-buscar" : ""}>`;
+    data-tipo="${v.tipo}" data-marca="${esc(v.marca)}" data-modelo="${esc(v.modelo)}" ${cache === undefined ? "data-buscar" : ""}
+    onerror="fotoFalhou(this)">`;
+}
+
+// Se a foto não carregar: mostra a ilustração e tira o link do cache (será buscado de novo depois)
+function fotoFalhou(img) {
+  if (!img.classList.contains("real")) return;
+  img.classList.remove("real");
+  img.src = SILHUETA[img.dataset.tipo || currentTipo()];
+  const q = termosFoto(img.dataset.marca, img.dataset.modelo)[0];
+  if (q) { delete fotosCache[q.toLowerCase()]; localStorage.setItem(FOTO_KEY, JSON.stringify(fotosCache)); }
 }
 
 function hidratarFotos(raiz = document) {
@@ -283,7 +294,6 @@ function hidratarFotos(raiz = document) {
     img.removeAttribute("data-buscar");
     obterFoto(img.dataset.marca, img.dataset.modelo).then((url) => {
       if (!url) return;
-      img.onerror = () => { img.src = SILHUETA[img.dataset.tipo]; img.classList.remove("real"); };
       img.src = url;
       img.classList.add("real");
     });
@@ -301,6 +311,8 @@ async function atualizarPreviewFoto() {
   const legenda = $("#fotoLegenda");
   img.classList.remove("real");
   img.src = SILHUETA[tipo];
+  Object.assign(img.dataset, { tipo, marca, modelo });
+  img.onerror = () => fotoFalhou(img);
   if (!termosFoto(marca, modelo).length) {
     legenda.innerHTML = "Escolha a marca e o modelo para ver a foto do veículo.";
     return;
@@ -376,6 +388,7 @@ function irPara(view) {
   if (view === "config") preencherConfig();
   renderTudo();
   window.scrollTo({ top: 0 });
+  history.replaceState(null, "", view === "painel" ? location.pathname : "#" + view); // link direto: …/#patio
 }
 
 /* ---------------- CREATE / UPDATE ---------------- */
@@ -787,4 +800,7 @@ relogio();
 setInterval(relogio, 1000 * 15);
 setInterval(() => { renderPatio(); renderPainel(); }, 1000 * 30); // atualiza tempo e valor
 if (!localStorage.getItem(DB_KEY)) carregarDemo(); // 1ª abertura já vem com exemplos
-renderTudo();
+const VIEWS = ["painel", "entrada", "patio", "historico", "config"];
+const abrirDoLink = () => { const v = location.hash.slice(1); if (VIEWS.includes(v)) irPara(v); };
+window.addEventListener("hashchange", abrirDoLink);
+if (VIEWS.includes(location.hash.slice(1))) abrirDoLink(); else renderTudo();
