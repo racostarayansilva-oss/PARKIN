@@ -306,3 +306,25 @@ input[type="datetime-local"], input[type="date"] { color-scheme: dark; }
 .plate, .tag, .table td.time, .table td.money, .actions .btn { white-space: nowrap; }
 .table td, .table th { padding-left: 12px; padding-right: 12px; }
 .veic > div { min-width: 150px; }
+
+/* ---------- Rodapé ---------- */
+.main { display: flex; flex-direction: column; min-height: 100vh; }
+.footer {
+  margin-top: auto; padding-top: 48px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  position: relative;
+}
+.footer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 1px; background: var(--line);
+}
+.footer-brand { font-weight: 900; font-size: 18px; letter-spacing: 1px; padding-top: 4px; }
+.footer-brand span { color: var(--y); }
+.footer-brand small { font-weight: 500; font-size: 13px; color: var(--muted); letter-spacing: 0; }
+.footer-team { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 4px; }
+.footer-label { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+.footer-team ul { list-style: none; display: flex; gap: 8px; flex-wrap: wrap; }
+.footer-team li {
+  font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 99px;
+  background: var(--y-soft); color: var(--y); border: 1px solid rgba(255, 200, 0, .25);
+}
+@media print { .footer { display: none; } }

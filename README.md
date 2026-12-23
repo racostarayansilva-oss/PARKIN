@@ -56,3 +56,10 @@ PARKIN/
 ├── css/style.css   # identidade visual preto e amarelo
 └── js/app.js       # CRUD, regras de negócio e integrações
 ```
+
+## Equipe
+
+- Quetsia
+- Mickaely
+- Rayan Batista
+- Davi Gabriel
