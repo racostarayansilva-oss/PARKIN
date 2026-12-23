@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PARKIN · Gestão de Estacionamento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- BARRA LATERAL -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div>
+        <div class="brand-name">PARK<span>IN</span></div>
+        <div class="brand-sub" id="empresaNome">Meu Estacionamento</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="painel"><span class="ico">▦</span> Painel</button>
+      <button class="nav-item" data-view="entrada"><span class="ico">＋</span> Nova entrada</button>
+      <button class="nav-item" data-view="patio"><span class="ico">◧</span> Pátio <em id="badgePatio">0</em></button>
+      <button class="nav-item" data-view="historico"><span class="ico">☰</span> Histórico</button>
+      <button class="nav-item" data-view="config"><span class="ico">⚙</span> Configurações</button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="clock" id="relogio">--:--</div>
+      <div class="date" id="data">--</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="stripe"></div>
+
+    <!-- ================= PAINEL ================= -->
+    <section class="view active" id="view-painel">
+      <header class="view-head">
+        <div>
+          <h1>Painel</h1>
+          <p>Visão geral do estacionamento em tempo real.</p>
+        </div>
+        <button class="btn btn-primary" data-goto="entrada">＋ Registrar entrada</button>
+      </header>
+
+      <div class="kpis">
+        <div class="kpi kpi-hl">
+          <span class="kpi-label">Veículos no pátio</span>
+          <strong class="kpi-value" id="kTotal">0</strong>
+          <span class="kpi-foot" id="kOcupacao">0% de ocupação</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Carros</span>
+          <strong class="kpi-value" id="kCarros">0</strong>
+          <div class="bar"><i id="barCarros"></i></div>
+          <span class="kpi-foot" id="kCarrosVagas">0 de 0 vagas</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Motos</span>
+          <strong class="kpi-value" id="kMotos">0</strong>
+          <div class="bar"><i id="barMotos"></i></div>
+          <span class="kpi-foot" id="kMotosVagas">0 de 0 vagas</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">Faturamento hoje</span>
+          <strong class="kpi-value" id="kFat">R$ 0,00</strong>
+          <span class="kpi-foot" id="kSaidas">0 saídas hoje</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Últimas movimentações</h2>
+            <button class="link" data-goto="historico">Ver histórico →</button>
+          </div>
+          <ul class="feed" id="feed"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Mapa de vagas</h2>
+            <div class="legend"><span class="lg lg-free"></span>Livre <span class="lg lg-busy"></span>Ocupada</div>
+          </div>
+          <h3 class="mini">Carros</h3>
+          <div class="spots" id="spotsCarro"></div>
+          <h3 class="mini">Motos</h3>
+          <div class="spots" id="spotsMoto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ENTRADA (CREATE / UPDATE) ================= -->
+    <section class="view" id="view-entrada">
+      <header class="view-head">
+        <div>
+          <h1 id="formTitulo">Nova entrada</h1>
+          <p id="formSub">Registre o veículo que está entrando no estacionamento.</p>
+        </div>
+      </header>
+
+      <form class="card form" id="formVeiculo" autocomplete="off">
+        <input type="hidden" id="fId">
+
+        <div class="tipo-toggle">
+          <label class="tipo">
+            <input type="radio" name="tipo" value="carro" checked>
+            <span><b>🚗</b> Carro</span>
+          </label>
+          <label class="tipo">
+            <input type="radio" name="tipo" value="moto">
+            <span><b>🏍️</b> Moto</span>
+          </label>
+        </div>
+
+        <div class="row">
+          <div class="field field-placa">
+            <label for="fPlaca">Placa *</label>
+            <div class="placa-wrap">
+              <input id="fPlaca" maxlength="8" placeholder="ABC1D23" required>
+              <label class="btn btn-ghost btn-ocr" title="Ler placa por foto (OCR automático)">
+                📷 Ler por foto
+                <input type="file" id="fFoto" accept="image/*" capture="environment" hidden>
+              </label>
+            </div>
+            <small class="hint" id="placaHint">Aceita padrão antigo (ABC-1234) e Mercosul (ABC1D23).</small>
+          </div>
+          <div class="field">
+            <label for="fVaga">Vaga</label>
+            <select id="fVaga"></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="fMarca">Marca <span class="api-tag">API FIPE</span></label>
+            <select id="fMarca"><option value="">Carregando marcas…</option></select>
+          </div>
+          <div class="field">
+            <label for="fModelo">Modelo <span class="api-tag">API FIPE</span></label>
+            <input id="fModelo" list="dlModelos" placeholder="Escolha a marca primeiro">
+            <datalist id="dlModelos"></datalist>
+          </div>
+        </div>
+
+        <div class="foto-preview">
+          <img id="fotoImg" alt="Foto do veículo">
+          <div>
+            <span class="api-tag">API WIKIMEDIA</span>
+            <p id="fotoLegenda">Escolha a marca e o modelo para ver a foto do veículo.</p>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="fCor">Cor</label>
+            <select id="fCor">
+              <option>Branco</option><option>Preto</option><option>Prata</option><option>Cinza</option>
+              <option>Vermelho</option><option>Azul</option><option>Verde</option><option>Amarelo</option>
+              <option>Marrom</option><option>Outra</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fEntrada">Data/hora de entrada</label>
+            <input type="datetime-local" id="fEntrada">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="fCliente">Cliente / telefone (opcional)</label>
+            <input id="fCliente" placeholder="Ex.: João · (11) 99999-0000">
+          </div>
+          <div class="field">
+            <label for="fObs">Observações</label>
+            <input id="fObs" placeholder="Ex.: risco na porta traseira">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="btnCancelar">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar entrada</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ================= PÁTIO (READ / UPDATE / DELETE) ================= -->
+    <section class="view" id="view-patio">
+      <header class="view-head">
+        <div>
+          <h1>Pátio</h1>
+          <p>Veículos estacionados agora. Edite, exclua ou registre a saída.</p>
+        </div>
+        <div class="filters">
+          <input class="search" id="buscaPatio" placeholder="Buscar placa, modelo, cliente…">
+          <select id="filtroTipoPatio">
+            <option value="">Todos</option><option value="carro">Carros</option><option value="moto">Motos</option>
+          </select>
+        </div>
+      </header>
+
+      <div class="card table-card">
+        <table class="table">
+          <thead>
+            <tr><th>Placa</th><th>Tipo</th><th>Veículo</th><th>Vaga</th><th>Entrada</th><th>Tempo</th><th>Valor atual</th><th class="ta-r">Ações</th></tr>
+          </thead>
+          <tbody id="tbPatio"></tbody>
+        </table>
+        <div class="empty" id="emptyPatio">Nenhum veículo no pátio. 🅿️</div>
+      </div>
+    </section>
+
+    <!-- ================= HISTÓRICO ================= -->
+    <section class="view" id="view-historico">
+      <header class="view-head">
+        <div>
+          <h1>Histórico</h1>
+          <p>Todas as saídas registradas.</p>
+        </div>
+        <div class="filters">
+          <input class="search" id="buscaHist" placeholder="Buscar placa…">
+          <input type="date" id="filtroData">
+          <button class="btn btn-ghost" id="btnCSV">⬇ Exportar CSV</button>
+        </div>
+      </header>
+
+      <div class="card table-card">
+        <table class="table">
+          <thead>
+            <tr><th>Placa</th><th>Tipo</th><th>Veículo</th><th>Entrada</th><th>Saída</th><th>Permanência</th><th>Pagamento</th><th>Valor</th><th class="ta-r">Ações</th></tr>
+          </thead>
+          <tbody id="tbHist"></tbody>
+        </table>
+        <div class="empty" id="emptyHist">Nenhuma saída registrada ainda.</div>
+      </div>
+      <div class="hist-total" id="histTotal"></div>
+    </section>
+
+    <!-- ================= CONFIGURAÇÕES ================= -->
+    <section class="view" id="view-config">
+      <header class="view-head">
+        <div>
+          <h1>Configurações</h1>
+          <p>Tarifas, vagas e dados da empresa.</p>
+        </div>
+      </header>
+
+      <form class="card form" id="formConfig">
+        <h2 class="sec">Empresa</h2>
+        <div class="row">
+          <div class="field"><label>Nome do estacionamento</label><input id="cNome"></div>
+          <div class="field"><label>Tolerância grátis (minutos)</label><input type="number" min="0" id="cTol"></div>
+        </div>
+
+        <h2 class="sec">Vagas</h2>
+        <div class="row">
+          <div class="field"><label>Vagas para carros</label><input type="number" min="1" max="200" id="cVagasCarro"></div>
+          <div class="field"><label>Vagas para motos</label><input type="number" min="1" max="200" id="cVagasMoto"></div>
+        </div>
+
+        <h2 class="sec">Tarifas · Carro</h2>
+        <div class="row row-3">
+          <div class="field"><label>1ª hora (R$)</label><input type="number" step="0.01" min="0" id="cCarroH1"></div>
+          <div class="field"><label>Hora adicional (R$)</label><input type="number" step="0.01" min="0" id="cCarroHx"></div>
+          <div class="field"><label>Diária máxima (R$)</label><input type="number" step="0.01" min="0" id="cCarroDia"></div>
+        </div>
+
+        <h2 class="sec">Tarifas · Moto</h2>
+        <div class="row row-3">
+          <div class="field"><label>1ª hora (R$)</label><input type="number" step="0.01" min="0" id="cMotoH1"></div>
+          <div class="field"><label>Hora adicional (R$)</label><input type="number" step="0.01" min="0" id="cMotoHx"></div>
+          <div class="field"><label>Diária máxima (R$)</label><input type="number" step="0.01" min="0" id="cMotoDia"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="btnDemo">Carregar dados de demonstração</button>
+          <button type="button" class="btn btn-danger" id="btnLimpar">Apagar todos os dados</button>
+          <button type="submit" class="btn btn-primary">Salvar configurações</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <!-- MODAL DE SAÍDA -->
+  <div class="modal" id="modalSaida">
+    <div class="modal-box">
+      <div class="stripe stripe-sm"></div>
+      <h2>Registrar saída</h2>
+      <div class="ticket" id="ticket"></div>
+      <div class="field">
+        <label>Forma de pagamento</label>
+        <div class="pay">
+          <label><input type="radio" name="pag" value="Pix" checked><span>Pix</span></label>
+          <label><input type="radio" name="pag" value="Dinheiro"><span>Dinheiro</span></label>
+          <label><input type="radio" name="pag" value="Cartão"><span>Cartão</span></label>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn btn-ghost" onclick="window.print()">🖨 Imprimir</button>
+        <button class="btn btn-primary" id="btnConfirmarSaida">Confirmar saída</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO -->
+  <div class="modal" id="modalConfirm">
+    <div class="modal-box modal-sm">
+      <h2 id="confirmTitulo">Tem certeza?</h2>
+      <p id="confirmTexto"></p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn btn-danger" id="btnConfirmOk">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
